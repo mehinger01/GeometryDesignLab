@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cy's Geometry Design Lab</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --ink: #1f2937;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --success: #16a34a;
+      --warning: #f59e0b;
+      --border: #dbe3ef;
+      --shadow: 0 14px 40px rgba(15, 23, 42, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.12), transparent 30%),
+        linear-gradient(180deg, #eef4ff 0%, var(--bg) 40%);
+      min-height: 100vh;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+    }
+
+    .app-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3vw, 2.8rem);
+    }
+
+    .brand p {
+      margin: 6px 0 0;
+      color: var(--muted);
+    }
+
+    .progress-wrap {
+      min-width: 260px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 14px;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      height: 12px;
+      background: #e8edf5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #7c3aed);
+      transition: width .3s ease;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+
+    .mission-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 18px;
+    }
+
+    .mission-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .mission-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 50px rgba(15,23,42,.14);
+    }
+
+    .mission-card.locked {
+      opacity: .55;
+      filter: grayscale(.3);
+    }
+
+    .mission-icon {
+      font-size: 2.5rem;
+    }
+
+    .mission-title {
+      margin: 10px 0 8px;
+      font-size: 1.3rem;
+    }
+
+    .mission-desc {
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    .mission-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: .9rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 16px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: .2s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-secondary {
+      background: #eef2ff;
+      color: #3730a3;
+    }
+
+    .btn-ghost {
+      background: #f8fafc;
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .mission-panel,
+    .canvas-panel {
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .mission-panel h2, .canvas-panel h2 {
+      margin-top: 0;
+    }
+
+    .requirements {
+      display: grid;
+      gap: 10px;
+      margin: 16px 0 20px;
+    }
+
+    .check-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 10px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e8edf5;
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+      width: 100%;
+    }
+
+    .tool-btn {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 6px;
+      font-size: 0.92rem;
+      line-height: 1.15;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .tool-btn.active {
+      outline: 3px solid rgba(37,99,235,.22);
+      background: #dbeafe;
+    }
+
+    .canvas-wrap {
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      background: white;
+      position: relative;
+      width: 100%;
+      min-width: 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 900 / 560;
+      cursor: default;
+      touch-action: none;
+      max-width: 100%;
+    }
+
+    .canvas-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .reflection-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 90px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      resize: vertical;
+    }
+
+    .confidence-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .confidence-option {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .confidence-option.selected {
+      background: #dbeafe;
+      border-color: var(--accent);
+      color: #1d4ed8;
+      font-weight: 700;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .badge {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #4338ca;
+      font-weight: 700;
+      border: 1px solid #c7d2fe;
+    }
+
+    .badge.locked {
+      background: #f1f5f9;
+      color: #94a3b8;
+      border-color: #e2e8f0;
+    }
+
+    .status-banner {
+      margin: 0 0 18px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #ecfdf5;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+      display: none;
+    }
+
+    .footer-note {
+      color: var(--muted);
+      text-align: center;
+      margin-top: 24px;
+      font-size: .9rem;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+      .mission-panel { overflow: visible; }
+      .tool-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      canvas { height: clamp(420px, 58vh, 560px); }
+    }
+
+    @media (max-width: 700px) {
+      .app-shell { padding: 14px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .progress-wrap { width: 100%; min-width: 0; }
+      .card { padding: 16px; border-radius: 16px; }
+      .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tool-btn { min-height: 52px; font-size: 0.9rem; }
+      canvas { height: clamp(360px, 55vh, 500px); }
+      .canvas-actions { display: grid; grid-template-columns: 1fr 1fr; }
+      .canvas-actions .btn { width: 100%; padding-inline: 8px; }
+      .confidence-row { grid-template-columns: 1fr 1fr; }
+      .mission-meta { flex-direction: column; gap: 4px; }
+    }
+
+    @media (max-width: 430px) {
+      .app-shell { padding: 10px; }
+      .brand h1 { font-size: 1.65rem; }
+      .tool-grid,
+      .canvas-actions,
+      .confidence-row { grid-template-columns: 1fr; }
+      .tool-btn { min-height: 48px; }
+      canvas { height: 400px; }
+      .btn { padding: 11px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Cy's Geometry Design Lab</h1>
+        <p>Draw, build, investigate, and solve geometry missions.</p>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>Mission Progress</span>
+          <span id="progressText">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="statusBanner" class="status-banner"></div>
+
+    <section id="menuScreen" class="screen active">
+      <div class="card" style="margin-bottom:18px;">
+        <h2>Choose Your Mission</h2>
+        <p>Complete missions, earn badges, and unlock the Geometry Escape Challenge.</p>
+        <div id="badgeRow" class="badges"></div>
+      </div>
+      <div id="missionGrid" class="mission-grid"></div>
+    </section>
+
+    <section id="workspaceScreen" class="screen">
+      <div class="workspace">
+        <aside class="card mission-panel">
+          <button class="btn btn-ghost" onclick="goHome()">← Back to Missions</button>
+          <div class="mission-icon" id="activeMissionIcon" style="margin-top:18px;"></div>
+          <h2 id="activeMissionTitle"></h2>
+          <p id="activeMissionDescription" class="mission-desc"></p>
+
+          <h3>Mission Requirements</h3>
+          <div id="requirementsList" class="requirements"></div>
+
+          <h3>Drawing Tools</h3>
+          <div class="tool-grid">
+            <button class="btn btn-ghost tool-btn active" data-tool="pencil">✏ Pencil</button>
+            <button class="btn btn-ghost tool-btn" data-tool="line">📏 Line</button>
+            <button class="btn btn-ghost tool-btn" data-tool="rectangle">▭ Rectangle</button>
+            <button class="btn btn-ghost tool-btn" data-tool="triangle">△ Triangle</button>
+            <button class="btn btn-ghost tool-btn" data-tool="circle">○ Circle</button>
+            <button class="btn btn-ghost tool-btn" data-tool="eraser">⌫ Eraser</button>
+          </div>
+
+          <button id="gridToggle" class="btn btn-secondary" style="width:100%;margin-bottom:10px;">▦ Grid: On</button>
+          <button id="symmetryToggle" class="btn btn-secondary" style="width:100%;">↔ Symmetry Line: Off</button>
+        </aside>
+
+        <main class="card canvas-panel">
+          <h2>Design Workspace</h2>
+          <div class="canvas-wrap">
+            <canvas id="drawingCanvas" width="900" height="560"></canvas>
+          </div>
+          <div class="canvas-actions">
+            <button class="btn btn-ghost" id="undoBtn">↶ Undo</button>
+            <button class="btn btn-ghost" id="clearBtn">Clear Canvas</button>
+            <button class="btn btn-secondary" id="saveBtn">Save Drawing</button>
+            <button class="btn btn-success" id="submitBtn">Submit Mission</button>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <section id="reflectionScreen" class="screen">
+      <div class="card">
+        <button class="btn btn-ghost" onclick="goHome()">← Back to Missions</button>
+        <h2 style="margin-top:18px;">Mission Complete!</h2>
+        <p>Finish the reflection to save your progress.</p>
+
+        <div class="reflection-grid">
+          <label>
+            <strong>What did you create?</strong>
+            <textarea id="reflectionCreated" placeholder="Describe your design..."></textarea>
+          </label>
+
+          <label>
+            <strong>What was challenging?</strong>
+            <textarea id="reflectionChallenge" placeholder="What made you stop and think?"></textarea>
+          </label>
+
+          <label>
+            <strong>What strategy helped you?</strong>
+            <textarea id="reflectionStrategy" placeholder="What helped you solve the challenge?"></textarea>
+          </label>
+
+          <div>
+            <strong>How confident do you feel?</strong>
+            <div class="confidence-row" id="confidenceRow">
+              <button class="confidence-option" data-value="Still Learning">Still Learning</button>
+              <button class="confidence-option" data-value="Getting It">Getting It</button>
+              <button class="confidence-option" data-value="I Can Explain It">I Can Explain It</button>
+              <button class="confidence-option" data-value="Ready for More">Ready for More</button>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" id="finishReflectionBtn">Save Progress and Earn Badge</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">Progress is saved automatically on this device.</div>
+  </div>
+
+  <script>
+    const missions = [
+      {
+        id: 'mystery',
+        icon: '🕵️',
+        title: 'Mystery Drawing',
+        description: 'Follow precise clues and create a hidden picture.',
+        time: '8–10 min',
+        badge: 'Precision Pilot',
+        requirements: [
+          'Follow at least five drawing directions',
+          'Use one square, one triangle, and one rectangle',
+          'Add two parallel lines',
+          'Explain one direction that needed more detail'
+        ]
+      },
+      {
+        id: 'shape',
+        icon: '🔷',
+        title: 'Shape Scout',
+        description: 'Draw, compare, and classify shapes like a geometry detective.',
+        time: '10–12 min',
+        badge: 'Shape Scout',
+        requirements: [
+          'Draw at least five different polygons',
+          'Include one quadrilateral',
+          'Include one shape with parallel sides',
+          'Label one right angle'
+        ]
+      },
+      {
+        id: 'symmetry',
+        icon: '🦖',
+        title: 'Symmetry Monster Lab',
+        description: 'Design a creature using symmetry, patterns, and imagination.',
+        time: '10–15 min',
+        badge: 'Symmetry Specialist',
+        requirements: [
+          'Use the symmetry line',
+          'Create matching left and right sides',
+          'Add one repeated pattern',
+          'Intentionally break symmetry in one place'
+        ]
+      },
+      {
+        id: 'blueprint',
+        icon: '🏗️',
+        title: 'Blueprint Builder',
+        description: 'Design a base, building, vehicle, or invention using geometric constraints.',
+        time: '15–20 min',
+        badge: 'Blueprint Builder',
+        requirements: [
+          'Use at least three rectangles',
+          'Use at least two triangles',
+          'Include parallel lines',
+          'Include at least two right angles',
+          'Add one repeated pattern',
+          'Label one measurement'
+        ]
+      },
+      {
+        id: 'escape',
+        icon: '🔒',
+        title: 'Geometry Escape',
+        description: 'Complete the final challenge and prove your geometry skills.',
+        time: '10 min',
+        badge: 'Geometry Master',
+        lockedUntil: 4,
+        requirements: [
+          'Include one rectangle',
+          'Include two triangles',
+          'Include one pair of parallel lines',
+          'Include one acute angle',
+          'Include one right angle'
+        ]
+      }
+    ];
+
+    let state = JSON.parse(localStorage.getItem('cyGeometryStateV2') || '{"completed":[],"reflections":{},"objects":{}}');
+    let activeMission = null;
+    let selectedConfidence = '';
+    let tool = 'select';
+    let gridOn = true;
+    let symmetryOn = false;
+
+    const canvas = document.getElementById('drawingCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let objects = [];
+    let selectedId = null;
+    let interaction = null;
+    let history = [];
+    let draftObject = null;
+    const HANDLE = 12;
+
+    const toolPanel = document.querySelector('.tool-grid');
+    const selectButton = document.createElement('button');
+    selectButton.className = 'btn btn-ghost tool-btn active';
+    selectButton.dataset.tool = 'select';
+    selectButton.textContent = '↖ Select';
+    toolPanel.prepend(selectButton);
+
+    function saveState() {
+      localStorage.setItem('cyGeometryStateV2', JSON.stringify(state));
+      updateProgress();
+    }
+
+    function cloneObjects(list = objects) {
+      return JSON.parse(JSON.stringify(list));
+    }
+
+    function pushHistory() {
+      const snapshot = JSON.stringify(objects);
+      if (history[history.length - 1] !== snapshot) history.push(snapshot);
+      if (history.length > 40) history.shift();
+    }
+
+    function updateProgress() {
+      const completed = state.completed.length;
+      const pct = Math.round((completed / missions.length) * 100);
+      document.getElementById('progressBar').style.width = pct + '%';
+      document.getElementById('progressText').textContent = pct + '%';
+      renderBadges();
+    }
+
+    function renderBadges() {
+      const row = document.getElementById('badgeRow');
+      row.innerHTML = '';
+      missions.forEach(m => {
+        const span = document.createElement('span');
+        span.className = 'badge ' + (state.completed.includes(m.id) ? '' : 'locked');
+        span.textContent = (state.completed.includes(m.id) ? '🏅 ' : '🔒 ') + m.badge;
+        row.appendChild(span);
+      });
+    }
+
+    function renderMenu() {
+      const grid = document.getElementById('missionGrid');
+      grid.innerHTML = '';
+      missions.forEach(m => {
+        const locked = m.lockedUntil && state.completed.length < m.lockedUntil && !state.completed.includes(m.id);
+        const completed = state.completed.includes(m.id);
+        const card = document.createElement('div');
+        card.className = 'card mission-card' + (locked ? ' locked' : '');
+        card.innerHTML = `
+          <div>
+            <div class="mission-icon">${m.icon}</div>
+            <h3 class="mission-title">${m.title}</h3>
+            <p class="mission-desc">${m.description}</p>
+            <div class="mission-meta">
+              <span>${m.time}</span>
+              <span>${completed ? 'Completed ✓' : locked ? 'Locked' : 'Ready'}</span>
+            </div>
+          </div>
+          <button class="btn ${completed ? 'btn-secondary' : 'btn-primary'}" ${locked ? 'disabled' : ''}>
+            ${completed ? 'Replay Mission' : locked ? 'Complete Earlier Missions' : 'Start Mission'}
+          </button>
+        `;
+        if (!locked) card.querySelector('button').addEventListener('click', () => startMission(m.id));
+        grid.appendChild(card);
+      });
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function goHome() {
+      if (activeMission) {
+        state.objects[activeMission.id] = cloneObjects();
+        saveState();
+      }
+      activeMission = null;
+      selectedId = null;
+      renderMenu();
+      showScreen('menuScreen');
+    }
+
+    function startMission(id) {
+      activeMission = missions.find(m => m.id === id);
+      document.getElementById('activeMissionIcon').textContent = activeMission.icon;
+      document.getElementById('activeMissionTitle').textContent = activeMission.title;
+      document.getElementById('activeMissionDescription').textContent = activeMission.description;
+
+      const list = document.getElementById('requirementsList');
+      list.innerHTML = '';
+      activeMission.requirements.forEach((req, i) => {
+        const label = document.createElement('label');
+        label.className = 'check-row';
+        label.innerHTML = `<input type="checkbox" data-req="${i}"> <span>${req}</span>`;
+        list.appendChild(label);
+      });
+
+      objects = cloneObjects(state.objects[id] || []);
+      history = [];
+      selectedId = null;
+      pushHistory();
+      renderCanvas();
+      showScreen('workspaceScreen');
+    }
+
+    function drawBackground() {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (gridOn) {
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= canvas.width; x += 25) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= canvas.height; y += 25) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+          ctx.stroke();
+        }
+      }
+
+      if (symmetryOn) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(canvas.width / 2, 0);
+        ctx.lineTo(canvas.width / 2, canvas.height);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    function renderCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBackground();
+      objects.forEach(drawObject);
+      if (draftObject) drawObject(draftObject);
+      const selected = objects.find(o => o.id === selectedId);
+      if (selected) drawSelection(selected);
+    }
+
+    function drawObject(o) {
+      ctx.save();
+      ctx.strokeStyle = o.stroke || '#1f2937';
+      ctx.fillStyle = o.fill || 'transparent';
+      ctx.lineWidth = o.lineWidth || 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (o.type === 'rectangle') {
+        ctx.strokeRect(o.x, o.y, o.w, o.h);
+      } else if (o.type === 'circle') {
+        ctx.beginPath();
+        ctx.ellipse(o.x + o.w / 2, o.y + o.h / 2, Math.abs(o.w / 2), Math.abs(o.h / 2), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (o.type === 'triangle') {
+        ctx.beginPath();
+        ctx.moveTo(o.x + o.w / 2, o.y);
+        ctx.lineTo(o.x + o.w, o.y + o.h);
+        ctx.lineTo(o.x, o.y + o.h);
+        ctx.closePath();
+        ctx.stroke();
+      } else if (o.type === 'line') {
+        ctx.beginPath();
+        ctx.moveTo(o.x, o.y);
+        ctx.lineTo(o.x + o.w, o.y + o.h);
+        ctx.stroke();
+      } else if (o.type === 'path') {
+        if (!o.points?.length) return ctx.restore();
+        ctx.beginPath();
+        ctx.moveTo(o.points[0].x, o.points[0].y);
+        for (let i = 1; i < o.points.length; i++) ctx.lineTo(o.points[i].x, o.points[i].y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function getBounds(o) {
+      if (o.type === 'path') {
+        const xs = o.points.map(p => p.x);
+        const ys = o.points.map(p => p.y);
+        return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+      }
+      const x = Math.min(o.x, o.x + o.w);
+      const y = Math.min(o.y, o.y + o.h);
+      return { x, y, w: Math.abs(o.w), h: Math.abs(o.h) };
+    }
+
+    function drawSelection(o) {
+      const b = getBounds(o);
+      ctx.save();
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(b.x - 5, b.y - 5, b.w + 10, b.h + 10);
+      ctx.setLineDash([]);
+
+      const handles = getHandles(b);
+      Object.values(handles).forEach(p => {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 2;
+        ctx.fillRect(p.x - HANDLE/2, p.y - HANDLE/2, HANDLE, HANDLE);
+        ctx.strokeRect(p.x - HANDLE/2, p.y - HANDLE/2, HANDLE, HANDLE);
+      });
+      ctx.restore();
+    }
+
+    function getHandles(b) {
+      return {
+        nw: { x: b.x, y: b.y },
+        ne: { x: b.x + b.w, y: b.y },
+        sw: { x: b.x, y: b.y + b.h },
+        se: { x: b.x + b.w, y: b.y + b.h }
+      };
+    }
+
+    function getCanvasPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+        y: (e.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function pointNear(p, q, tolerance = 10) {
+      return Math.abs(p.x - q.x) <= tolerance && Math.abs(p.y - q.y) <= tolerance;
+    }
+
+    function hitHandle(p, o) {
+      const b = getBounds(o);
+      const handles = getHandles(b);
+      for (const [name, hp] of Object.entries(handles)) {
+        if (pointNear(p, hp, HANDLE)) return name;
+      }
+      return null;
+    }
+
+    function distanceToSegment(p, a, b) {
+      const l2 = (b.x-a.x)**2 + (b.y-a.y)**2;
+      if (!l2) return Math.hypot(p.x-a.x, p.y-a.y);
+      let t = ((p.x-a.x)*(b.x-a.x)+(p.y-a.y)*(b.y-a.y))/l2;
+      t = Math.max(0, Math.min(1, t));
+      const proj = {x:a.x+t*(b.x-a.x), y:a.y+t*(b.y-a.y)};
+      return Math.hypot(p.x-proj.x, p.y-proj.y);
+    }
+
+    function hitTest(p, o) {
+      const b = getBounds(o);
+      if (o.type === 'line') {
+        return distanceToSegment(p, {x:o.x,y:o.y}, {x:o.x+o.w,y:o.y+o.h}) < 10;
+      }
+      if (o.type === 'path') {
+        for (let i=1;i<o.points.length;i++) {
+          if (distanceToSegment(p, o.points[i-1], o.points[i]) < 10) return true;
+        }
+        return false;
+      }
+      return p.x >= b.x-8 && p.x <= b.x+b.w+8 && p.y >= b.y-8 && p.y <= b.y+b.h+8;
+    }
+
+    function topObjectAt(p) {
+      for (let i = objects.length - 1; i >= 0; i--) {
+        if (hitTest(p, objects[i])) return objects[i];
+      }
+      return null;
+    }
+
+    function objectSnapshot(o) {
+      return JSON.parse(JSON.stringify(o));
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      canvas.setPointerCapture(e.pointerId);
+      const p = getCanvasPoint(e);
+
+      if (tool === 'select') {
+        const selected = objects.find(o => o.id === selectedId);
+        const handle = selected ? hitHandle(p, selected) : null;
+        if (selected && handle) {
+          interaction = { mode: 'resize', handle, start: p, original: objectSnapshot(selected) };
+          return;
+        }
+
+        const hit = topObjectAt(p);
+        selectedId = hit ? hit.id : null;
+        if (hit) {
+          interaction = { mode: 'move', start: p, original: objectSnapshot(hit) };
+        } else {
+          interaction = null;
+        }
+        renderCanvas();
+        return;
+      }
+
+      if (tool === 'eraser') {
+        const hit = topObjectAt(p);
+        if (hit) {
+          objects = objects.filter(o => o.id !== hit.id);
+          selectedId = null;
+          pushHistory();
+          renderCanvas();
+        }
+        return;
+      }
+
+      if (tool === 'pencil') {
+        draftObject = { id: crypto.randomUUID(), type: 'path', points: [p], stroke: '#1f2937', lineWidth: 4 };
+      } else {
+        draftObject = { id: crypto.randomUUID(), type: tool, x: p.x, y: p.y, w: 0, h: 0, stroke: '#1f2937', lineWidth: 4 };
+      }
+      interaction = { mode: 'draw', start: p };
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!interaction) return;
+      const p = getCanvasPoint(e);
+
+      if (interaction.mode === 'draw' && draftObject) {
+        if (draftObject.type === 'path') draftObject.points.push(p);
+        else {
+          draftObject.w = p.x - interaction.start.x;
+          draftObject.h = p.y - interaction.start.y;
+        }
+        renderCanvas();
+        return;
+      }
+
+      const selected = objects.find(o => o.id === selectedId);
+      if (!selected) return;
+
+      if (interaction.mode === 'move') {
+        const dx = p.x - interaction.start.x;
+        const dy = p.y - interaction.start.y;
+        if (selected.type === 'path') {
+          selected.points = interaction.original.points.map(pt => ({x: pt.x + dx, y: pt.y + dy}));
+        } else {
+          selected.x = interaction.original.x + dx;
+          selected.y = interaction.original.y + dy;
+        }
+      } else if (interaction.mode === 'resize') {
+        resizeObject(selected, interaction.original, interaction.handle, p);
+      }
+      renderCanvas();
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      if (interaction?.mode === 'draw' && draftObject) {
+        const b = getBounds(draftObject);
+        if (draftObject.type === 'path' || b.w > 3 || b.h > 3) {
+          objects.push(draftObject);
+          selectedId = draftObject.id;
+        }
+        draftObject = null;
+        pushHistory();
+      } else if (interaction?.mode === 'move' || interaction?.mode === 'resize') {
+        pushHistory();
+      }
+      interaction = null;
+      renderCanvas();
+    });
+
+    function resizeObject(o, original, handle, p) {
+      const b = getBounds(original);
+      let nx = b.x, ny = b.y, nr = b.x+b.w, nb = b.y+b.h;
+
+      if (handle.includes('w')) nx = p.x;
+      if (handle.includes('e')) nr = p.x;
+      if (handle.includes('n')) ny = p.y;
+      if (handle.includes('s')) nb = p.y;
+
+      if (Math.abs(nr-nx) < 8) nr = nx + 8;
+      if (Math.abs(nb-ny) < 8) nb = ny + 8;
+
+      const newB = { x: Math.min(nx,nr), y: Math.min(ny,nb), w: Math.abs(nr-nx), h: Math.abs(nb-ny) };
+
+      if (o.type === 'path') {
+        const sx = b.w ? newB.w / b.w : 1;
+        const sy = b.h ? newB.h / b.h : 1;
+        o.points = original.points.map(pt => ({
+          x: newB.x + (pt.x - b.x) * sx,
+          y: newB.y + (pt.y - b.y) * sy
+        }));
+      } else if (o.type === 'line') {
+        const start = {x: original.x, y: original.y};
+        const end = {x: original.x+original.w, y: original.y+original.h};
+        const mapX = x => newB.x + ((x-b.x)/(b.w||1))*newB.w;
+        const mapY = y => newB.y + ((y-b.y)/(b.h||1))*newB.h;
+        const ns = {x:mapX(start.x), y:mapY(start.y)};
+        const ne = {x:mapX(end.x), y:mapY(end.y)};
+        o.x = ns.x; o.y = ns.y; o.w = ne.x-ns.x; o.h = ne.y-ns.y;
+      } else {
+        o.x = newB.x;
+        o.y = newB.y;
+        o.w = newB.w;
+        o.h = newB.h;
+      }
+    }
+
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        tool = btn.dataset.tool;
+        canvas.style.cursor = tool === 'select' ? 'default' : tool === 'eraser' ? 'not-allowed' : 'crosshair';
+      });
+    });
+
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (history.length <= 1) return;
+      history.pop();
+      objects = JSON.parse(history[history.length - 1]);
+      selectedId = null;
+      renderCanvas();
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      if (!objects.length || confirm('Clear every object from this canvas?')) {
+        objects = [];
+        selectedId = null;
+        pushHistory();
+        renderCanvas();
+      }
+    });
+
+    document.getElementById('gridToggle').addEventListener('click', () => {
+      gridOn = !gridOn;
+      document.getElementById('gridToggle').textContent = `▦ Grid: ${gridOn ? 'On' : 'Off'}`;
+      renderCanvas();
+    });
+
+    document.getElementById('symmetryToggle').addEventListener('click', () => {
+      symmetryOn = !symmetryOn;
+      document.getElementById('symmetryToggle').textContent = `↔ Symmetry Line: ${symmetryOn ? 'On' : 'Off'}`;
+      renderCanvas();
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', () => {
+      if (!activeMission) return;
+      state.objects[activeMission.id] = cloneObjects();
+      saveState();
+      showStatus('Editable drawing saved on this device.');
+    });
+
+    document.getElementById('submitBtn').addEventListener('click', () => {
+      if (!activeMission) return;
+      const checks = [...document.querySelectorAll('#requirementsList input[type="checkbox"]')];
+      const completedCount = checks.filter(c => c.checked).length;
+      if (completedCount < Math.ceil(checks.length / 2)) {
+        if (!confirm('Several mission requirements are still unchecked. Submit anyway?')) return;
+      }
+
+      state.objects[activeMission.id] = cloneObjects();
+      saveState();
+
+      document.getElementById('reflectionCreated').value = state.reflections[activeMission.id]?.created || '';
+      document.getElementById('reflectionChallenge').value = state.reflections[activeMission.id]?.challenge || '';
+      document.getElementById('reflectionStrategy').value = state.reflections[activeMission.id]?.strategy || '';
+      selectedConfidence = state.reflections[activeMission.id]?.confidence || '';
+      document.querySelectorAll('.confidence-option').forEach(b => {
+        b.classList.toggle('selected', b.dataset.value === selectedConfidence);
+      });
+      showScreen('reflectionScreen');
+    });
+
+    document.querySelectorAll('.confidence-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedConfidence = btn.dataset.value;
+        document.querySelectorAll('.confidence-option').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+    });
+
+    document.getElementById('finishReflectionBtn').addEventListener('click', () => {
+      if (!activeMission) return;
+      state.reflections[activeMission.id] = {
+        created: document.getElementById('reflectionCreated').value.trim(),
+        challenge: document.getElementById('reflectionChallenge').value.trim(),
+        strategy: document.getElementById('reflectionStrategy').value.trim(),
+        confidence: selectedConfidence,
+        completedAt: new Date().toISOString()
+      };
+      if (!state.completed.includes(activeMission.id)) state.completed.push(activeMission.id);
+      state.objects[activeMission.id] = cloneObjects();
+      saveState();
+      showStatus(`Badge earned: ${activeMission.badge}!`);
+      renderMenu();
+      showScreen('menuScreen');
+    });
+
+    function showStatus(message) {
+      const banner = document.getElementById('statusBanner');
+      banner.textContent = message;
+      banner.style.display = 'block';
+      setTimeout(() => banner.style.display = 'none', 3500);
+    }
+
+    window.addEventListener('keydown', e => {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId && document.activeElement.tagName !== 'TEXTAREA') {
+        objects = objects.filter(o => o.id !== selectedId);
+        selectedId = null;
+        pushHistory();
+        renderCanvas();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        document.getElementById('undoBtn').click();
+      }
+    });
+
+    renderMenu();
+    updateProgress();
+  </script>
+</body>
+</html>
